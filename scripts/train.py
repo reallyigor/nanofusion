@@ -13,7 +13,7 @@ from nanodiffusion.dataset import ImageTextDataset
 from nanodiffusion.diffusion import UnetDiffusion
 from nanodiffusion.eval import evaluate_model
 from nanodiffusion.noise_scheduler import NoiseScheduler
-from nanodiffusion.optmizer import DistributedOptimizer
+from nanodiffusion.optimizer import DistributedAdamW
 from nanodiffusion.vae import TAESD as VAE
 
 device = "cpu"
@@ -25,13 +25,17 @@ log_every = 10
 checkpoint_every = 1000
 ema_coefficient = 0.99
 drop_condition_p = 0.1
+lr = 1e-4
+betas = (0.9, 0.999)
+eps = 1e-8
+weight_decay = 1e-2
 
 vae = VAE().eval().compile()
 text_encoder = CLIP().eval().compile()
 diffusion_model = UnetDiffusion().train().compile()
 dataset = ImageTextDataset()
 dataloader = DistributedDataloader(dataset)
-optimizer = DistributedOptimizer()
+optimizer = DistributedAdamW(diffusion_model.parameters(), lr, betas, eps, weight_decay)
 noise_scheduler = NoiseScheduler()
 ema = EMA(ema_coefficient)
 
