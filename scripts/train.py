@@ -65,7 +65,7 @@ for epoch in tqdm(num_epochs):
         latent_prompt = text_encoder.encode(prompt)
         clean_latent = vae.encode(image)
 
-        t = noise_scheduler.sample_t()
+        t = noise_scheduler.sample_t(batch_size=clean_latent.size(0))
         noisy_latent = noise_scheduler.forward_diffusion_process(clean_latent, t)
 
         predicted_noise = diffusion_model(noisy_latent, t)
