@@ -10,7 +10,7 @@ from nanodiffusion.clip import CLIP
 from nanodiffusion.common import EMA, DummyWandb, RunningMean, print0
 from nanodiffusion.dataloader import DistributedDataloader
 from nanodiffusion.dataset import ImageTextDataset
-from nanodiffusion.diffusion import UnetDiffusion
+from nanodiffusion.unet import UnetDiffusion
 from nanodiffusion.eval import evaluate_model
 from nanodiffusion.noise_scheduler import NoiseScheduler
 from nanodiffusion.optimizer import DistributedAdamW
@@ -30,7 +30,7 @@ betas = (0.9, 0.999)
 eps = 1e-8
 weight_decay = 1e-2
 
-vae = VAE().eval().compile()
+vae = VAE().eval()
 text_encoder = CLIP().eval().compile()
 diffusion_model = UnetDiffusion().train().compile()
 dataset = ImageTextDataset()
