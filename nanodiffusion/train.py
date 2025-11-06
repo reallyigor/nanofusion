@@ -1,0 +1,82 @@
+import os
+from pathlib import Path
+
+import wandb
+from nanochat.dataloader import DistributedDataloader
+from nanochat.dataset import ImageTextDataset
+from nanochat.diffusion import UnetDiffusion
+from nanochat.noise_scheduler import NoiseScheduler
+from tqdm import tqdm
+
+from nanodiffusion.checkpointing import save_model
+from nanodiffusion.clip import CLIP
+from nanodiffusion.common import EMA, DummyWandb, RunningMean
+from nanodiffusion.eval import evaluate_model
+from nanodiffusion.optmizer import DistributedOptimizer
+from nanodiffusion.vae import TAESD as VAE
+
+device = "cpu"
+run = "dummy"
+checkpoint_folder = Path(os.environ.get("CHECKPOINTS_FOLDER"))
+grad_accumulation_steps = 1
+num_epochs = 10
+log_every = 10
+checkpoint_every = 1000
+ema_coefficient = 0.99
+
+
+vae = VAE()
+text_encoder = CLIP()
+diffusion_model = UnetDiffusion()
+dataset = ImageTextDataset()
+optimizer = DistributedOptimizer()
+noise_scheduler = NoiseScheduler()
+dataloader = DistributedDataloader(dataset)
+eval_dataloader = DistributedDataloader(dataset)
+ema = EMA(ema_coefficient)
+
+use_dummy_wandb = True
+config_keys = [k for k, v in globals().items() if not k.startswith("_") and isinstance(v, (int, float, bool, str))]
+user_config = {k: globals()[k] for k in config_keys}
+wandb = DummyWandb() if use_dummy_wandb else wandb.init(project="nanodiffusion", name=run, config=user_config)
+running_train_metrics = RunningMean()
+
+global_step, epoch = 0, 0
+for epoch in num_epochs:
+    for step, sample in tqdm(dataloader()):
+        prompt, image = sample["prompt"], sample["image"]
+
+        latent_prompt = text_encoder(prompt)
+        latent_image = vae.encode(image)
+
+        t = noise_scheduler.sample_t()
+        noisy_latent = noise_scheduler.forward_diffusion_process(latent_image, t)
+
+        predicted_eps = diffusion_model(noisy_latent, t)
+
+        loss = noise_scheduler.compute_loss(predicted_eps, noisy_latent, t)
+        loss = loss.mean()
+        loss.backward()
+
+        global_step += 1
+
+        if global_step % grad_accumulation_steps == 0:
+            optimizer.step()
+            ema.update(diffusion_model.state_dict())
+
+        running_train_metrics.update(f"loss", loss.item())
+
+        if global_step % log_every == 0:
+            wandb.log(**running_train_metrics)
+            running_train_metrics.clear()
+
+        if global_step % checkpoint_every == 0:
+            save_dir = checkpoint_folder / f"epoch_{epoch}_step_{global_step}/"
+            save_dir.mkdir(exist_ok=True, parents=True)
+
+            save_model(save_dir, diffusion_model, optimizer, ema)
+
+    print(f"Finished epoch {epoch}")
+    print(f"Starting validaition")
+
+    results = evaluate_model(diffusion_model, vae, text_encoder, eval_dataloader)
