@@ -79,7 +79,6 @@ class TAESD(nn.Module):
     latent_shift = 0.5
 
     def __init__(self, latent_channels=None):
-        """Initialize pretrained TAESD on the given device from the given checkpoints."""
         super().__init__()
         self.encoder = Encoder(latent_channels)
         self.decoder = Decoder(latent_channels)
@@ -107,34 +106,3 @@ class TAESD(nn.Module):
         unscaled_latent = self.unscale_latents(latent)
         image = self.decoder(unscaled_latent)
         return image
-
-
-@torch.no_grad()
-def main():
-    import sys
-
-    import torchvision.transforms.functional as TF
-    from PIL import Image
-
-    dev = torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
-    print("Using device", dev)
-    taesd = TAESD().to(dev)
-    for im_path in sys.argv[1:]:
-        im = TF.to_tensor(Image.open(im_path).convert("RGB")).unsqueeze(0).to(dev)
-
-        # encode image, quantize, and save to file
-        im_enc = taesd.scale_latents(taesd.encoder(im)).mul_(255).round_().byte()
-        enc_path = im_path + ".encoded.png"
-        TF.to_pil_image(im_enc[0]).save(enc_path)
-        print(f"Encoded {im_path} to {enc_path}")
-
-        # load the saved file, dequantize, and decode
-        im_enc = taesd.unscale_latents(TF.to_tensor(Image.open(enc_path)).unsqueeze(0).to(dev))
-        im_dec = taesd.decoder(im_enc).clamp(0, 1)
-        dec_path = im_path + ".decoded.png"
-        print(f"Decoded {enc_path} to {dec_path}")
-        TF.to_pil_image(im_dec[0]).save(dec_path)
-
-
-if __name__ == "__main__":
-    main()
