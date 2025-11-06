@@ -107,6 +107,6 @@ class TAESD(nn.Module):
         image = self.decoder(unscaled_latent)
         return image
 
-    def compile():
+    def compile(self):
         self.encoder.forward = torch.compile(self.encoder.forward, fullgraph=True, dynamic=False)
         self.decoder.forward = torch.compile(self.decoder.forward, fullgraph=True, dynamic=False)
