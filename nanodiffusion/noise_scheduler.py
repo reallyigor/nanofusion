@@ -7,10 +7,10 @@ class NoiseScheduler:
     sigmas = torch.linspace(num_diffusion_steps, 0, num_diffusion_steps)
     alphas = torch.tensor([1.0 - sigma for sigma in sigmas])
 
-    def forward_diffusion_process(self, x0, t):
+    def forward_diffusion_process(self, clean_latent, t):
         sigma, alpha = self.sigmas[t], self.alphas[t]
-        noise = torch.randn_line(x0)
-        return noise * sigma + alpha * x0
+        noise = torch.randn_line(clean_latent)
+        return noise * sigma + alpha * clean_latent
 
     def sample_t(self, batch_size=1):
         return torch.randint(0, self.num_diffusion_steps, (batch_size,))
