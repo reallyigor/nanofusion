@@ -2,16 +2,16 @@ import os
 from pathlib import Path
 
 import wandb
-from nanochat.dataloader import DistributedDataloader
-from nanochat.dataset import ImageTextDataset
-from nanochat.diffusion import UnetDiffusion
-from nanochat.noise_scheduler import NoiseScheduler
 from tqdm import tqdm
 
 from nanodiffusion.checkpointing import save_model
 from nanodiffusion.clip import CLIP
 from nanodiffusion.common import EMA, DummyWandb, RunningMean, print0
+from nanodiffusion.dataloader import DistributedDataloader
+from nanodiffusion.dataset import ImageTextDataset
+from nanodiffusion.diffusion import UnetDiffusion
 from nanodiffusion.eval import evaluate_model
+from nanodiffusion.noise_scheduler import NoiseScheduler
 from nanodiffusion.optmizer import DistributedOptimizer
 from nanodiffusion.vae import TAESD as VAE
 
