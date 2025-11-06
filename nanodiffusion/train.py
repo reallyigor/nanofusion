@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import torch
 import wandb
 from tqdm import tqdm
 
@@ -23,7 +24,7 @@ num_epochs = 10
 log_every = 10
 checkpoint_every = 1000
 ema_coefficient = 0.99
-
+drop_condition_p = 0.1
 
 vae = VAE()
 text_encoder = CLIP()
@@ -56,6 +57,9 @@ global_step, epoch = 0, 0
 for epoch in tqdm(num_epochs):
     for step, sample in enumerate(tqdm(dataloader())):
         prompt, image = sample["prompt"], sample["image"]
+
+        if torch.rand() < drop_condition_p:
+            prompt = ""
 
         latent_prompt = text_encoder.encode(prompt)
         clean_latent = vae.encode(image)
