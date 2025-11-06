@@ -52,9 +52,9 @@ for epoch in tqdm(num_epochs):
         t = noise_scheduler.sample_t()
         noisy_latent = noise_scheduler.forward_diffusion_process(latent_image, t)
 
-        predicted_eps = diffusion_model(noisy_latent, t)
+        predicted_noise = diffusion_model(noisy_latent, t)
 
-        loss = noise_scheduler.compute_loss(predicted_eps, noisy_latent, t)
+        loss = noise_scheduler.compute_loss(predicted_noise, noisy_latent, latent_image, t)
         loss = loss.mean()
         loss.backward()
 
