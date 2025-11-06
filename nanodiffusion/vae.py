@@ -78,25 +78,15 @@ class TAESD(nn.Module):
     latent_magnitude = 3
     latent_shift = 0.5
 
-    def __init__(self, encoder_path="taesd_encoder.pth", decoder_path="taesd_decoder.pth", latent_channels=None):
+    def __init__(self, latent_channels=None):
         """Initialize pretrained TAESD on the given device from the given checkpoints."""
         super().__init__()
-        if latent_channels is None:
-            latent_channels = self.guess_latent_channels(str(encoder_path))
         self.encoder = Encoder(latent_channels)
         self.decoder = Decoder(latent_channels)
-        if encoder_path is not None:
-            self.encoder.load_state_dict(torch.load(encoder_path, map_location="cpu", weights_only=True))
-        if decoder_path is not None:
-            self.decoder.load_state_dict(torch.load(decoder_path, map_location="cpu", weights_only=True))
 
-    def guess_latent_channels(self, encoder_path):
-        """guess latent channel count based on encoder filename"""
-        if "taef1" in encoder_path:
-            return 16
-        if "taesd3" in encoder_path:
-            return 16
-        return 4
+    def load(self, encoder_path, decoder_path):
+        self.encoder.load_state_dict(torch.load(encoder_path, map_location="cpu", weights_only=True))
+        self.decoder.load_state_dict(torch.load(decoder_path, map_location="cpu", weights_only=True))
 
     @staticmethod
     def scale_latents(x):
@@ -107,6 +97,16 @@ class TAESD(nn.Module):
     def unscale_latents(x):
         """[0, 1] -> raw latents"""
         return x.sub(TAESD.latent_shift).mul(2 * TAESD.latent_magnitude)
+
+    def encode(self, image):
+        latent = self.encoder(image)
+        scaled_latent = self.scale_latents(latent)
+        return scaled_latent
+
+    def decode(self, latent):
+        unscaled_latent = self.unscale_latents(latent)
+        image = self.decoder(unscaled_latent)
+        return image
 
 
 @torch.no_grad()
