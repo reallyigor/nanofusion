@@ -33,7 +33,6 @@ dataset = ImageTextDataset()
 optimizer = DistributedOptimizer()
 noise_scheduler = NoiseScheduler()
 dataloader = DistributedDataloader(dataset)
-eval_dataloader = DistributedDataloader(dataset)
 ema = EMA(ema_coefficient)
 
 use_dummy_wandb = True
@@ -55,6 +54,8 @@ if not use_dummy_wandb:
 
 global_step, epoch = 0, 0
 for epoch in tqdm(num_epochs):
+    dataloader.set_epoch(epoch)
+    
     for step, sample in enumerate(tqdm(dataloader())):
         prompt, image = sample["prompt"], sample["image"]
 
@@ -95,4 +96,4 @@ for epoch in tqdm(num_epochs):
     print0(f"Finished epoch {epoch}")
     print0(f"Starting validaition")
 
-    results = evaluate_model(diffusion_model, vae, text_encoder, eval_dataloader)
+    # results = evaluate_model(diffusion_model, vae, text_encoder, eval_dataloader)
