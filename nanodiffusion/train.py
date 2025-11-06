@@ -41,6 +41,17 @@ user_config = {k: globals()[k] for k in config_keys}
 wandb = DummyWandb() if use_dummy_wandb else wandb.init(project="nanodiffusion", name=run, config=user_config)
 running_train_metrics = RunningMean()
 
+if not use_dummy_wandb:
+    vae.compile()
+    print0("Using compiled VAE")
+
+    text_encoder.compile()
+    print0("Using compiled text encoder")
+
+    diffusion_model.compile()
+    print0("Using compiled diffusion model")
+
+
 global_step, epoch = 0, 0
 for epoch in tqdm(num_epochs):
     for step, sample in enumerate(tqdm(dataloader())):
