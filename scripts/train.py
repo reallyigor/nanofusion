@@ -26,8 +26,8 @@ checkpoint_every = 1000
 ema_coefficient = 0.99
 drop_condition_p = 0.1
 
-vae = VAE()
-text_encoder = CLIP()
+vae = VAE().eval()
+text_encoder = CLIP().eval()
 diffusion_model = UnetDiffusion()
 dataset = ImageTextDataset()
 dataloader = DistributedDataloader(dataset)
@@ -62,8 +62,9 @@ for epoch in tqdm(num_epochs):
         if torch.rand() < drop_condition_p:
             prompt = ""
 
-        latent_prompt = text_encoder.encode(prompt)
-        clean_latent = vae.encode(image)
+        with torch.no_grad():
+            latent_prompt = text_encoder.encode(prompt)
+            clean_latent = vae.encode(image)
 
         t = noise_scheduler.sample_t(batch_size=clean_latent.size(0))
         noisy_latent = noise_scheduler.forward_diffusion_process(clean_latent, t)
