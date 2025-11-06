@@ -30,9 +30,9 @@ vae = VAE()
 text_encoder = CLIP()
 diffusion_model = UnetDiffusion()
 dataset = ImageTextDataset()
+dataloader = DistributedDataloader(dataset)
 optimizer = DistributedOptimizer()
 noise_scheduler = NoiseScheduler()
-dataloader = DistributedDataloader(dataset)
 ema = EMA(ema_coefficient)
 
 use_dummy_wandb = True
@@ -55,7 +55,7 @@ if not use_dummy_wandb:
 global_step, epoch = 0, 0
 for epoch in tqdm(num_epochs):
     dataloader.set_epoch(epoch)
-    
+
     for step, sample in enumerate(tqdm(dataloader())):
         prompt, image = sample["prompt"], sample["image"]
 
