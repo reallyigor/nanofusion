@@ -10,14 +10,14 @@ from tqdm import tqdm
 
 from nanodiffusion.checkpointing import save_model
 from nanodiffusion.clip import CLIP
-from nanodiffusion.common import EMA, DummyWandb, RunningMean
+from nanodiffusion.common import EMA, DummyWandb, RunningMean, print0
 from nanodiffusion.eval import evaluate_model
 from nanodiffusion.optmizer import DistributedOptimizer
 from nanodiffusion.vae import TAESD as VAE
 
 device = "cpu"
 run = "dummy"
-checkpoint_folder = Path(os.environ.get("CHECKPOINTS_FOLDER"))
+main_checkpoints_folder = Path(os.environ.get("CHECKPOINTS_FOLDER"))
 grad_accumulation_steps = 1
 num_epochs = 10
 log_every = 10
@@ -42,11 +42,11 @@ wandb = DummyWandb() if use_dummy_wandb else wandb.init(project="nanodiffusion",
 running_train_metrics = RunningMean()
 
 global_step, epoch = 0, 0
-for epoch in num_epochs:
-    for step, sample in tqdm(dataloader()):
+for epoch in tqdm(num_epochs):
+    for step, sample in enumerate(tqdm(dataloader())):
         prompt, image = sample["prompt"], sample["image"]
 
-        latent_prompt = text_encoder(prompt)
+        latent_prompt = text_encoder.encode(prompt)
         latent_image = vae.encode(image)
 
         t = noise_scheduler.sample_t()
@@ -69,14 +69,15 @@ for epoch in num_epochs:
         if global_step % log_every == 0:
             wandb.log(**running_train_metrics)
             running_train_metrics.clear()
+            print0(f"Sent logs to wandb at step {global_step}")
 
         if global_step % checkpoint_every == 0:
-            save_dir = checkpoint_folder / f"epoch_{epoch}_step_{global_step}/"
-            save_dir.mkdir(exist_ok=True, parents=True)
+            print0(f"Saving model...")
+            save_folder = main_checkpoints_folder / f"epoch_{epoch}_step_{global_step}/"
+            save_model(save_folder, diffusion_model, optimizer, ema)
+            print0(f"Saved model under:  {save_folder}")
 
-            save_model(save_dir, diffusion_model, optimizer, ema)
-
-    print(f"Finished epoch {epoch}")
-    print(f"Starting validaition")
+    print0(f"Finished epoch {epoch}")
+    print0(f"Starting validaition")
 
     results = evaluate_model(diffusion_model, vae, text_encoder, eval_dataloader)

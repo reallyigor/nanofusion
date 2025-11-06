@@ -1,5 +1,7 @@
 from collections import defaultdict
 
+from nanodiffusion.connection import get_rank
+
 
 class DummyWandb:
     def log(self, *args, **kwargs):
@@ -8,7 +10,7 @@ class DummyWandb:
 
 class RunningMean:
     stash = defaultdict(float)
-    
+
     def update(self, key, value):
         pass
 
@@ -32,3 +34,11 @@ class EMA:
 
     def state_dict(self):
         return self.ema_model_state_dict
+
+
+def print0(*args, **kwargs):
+    rank = get_rank()
+    if rank == 0:
+        print(*args, **kwargs)
+    else:
+        pass
