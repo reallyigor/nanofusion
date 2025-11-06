@@ -47,14 +47,14 @@ for epoch in tqdm(num_epochs):
         prompt, image = sample["prompt"], sample["image"]
 
         latent_prompt = text_encoder.encode(prompt)
-        latent_image = vae.encode(image)
+        clean_latent = vae.encode(image)
 
         t = noise_scheduler.sample_t()
-        noisy_latent = noise_scheduler.forward_diffusion_process(latent_image, t)
+        noisy_latent = noise_scheduler.forward_diffusion_process(clean_latent, t)
 
         predicted_noise = diffusion_model(noisy_latent, t)
 
-        loss = noise_scheduler.compute_loss(predicted_noise, noisy_latent, latent_image, t)
+        loss = noise_scheduler.compute_loss(predicted_noise, noisy_latent, clean_latent, t)
         loss = loss.mean()
         loss.backward()
 

@@ -15,11 +15,11 @@ class NoiseScheduler:
     def sample_t(self, batch_size=1):
         return torch.randint(0, self.num_diffusion_steps, (batch_size,))
 
-    def predict_noise(self, x_t, x_0, t):
+    def predict_noise(self, noisy_latent, clean_latent, t):
         sigma, alpha = self.sigmas[t], self.alphas[t]
-        noise = (x_t - alpha * x_0) / sigma
+        noise = (noisy_latent - alpha * clean_latent) / sigma
         return noise
 
-    def compute_loss(self, predicted_noise, x_t, x_0, t):
-        target_noise = self.predict_noise(x_t, x_0, t)
+    def compute_loss(self, predicted_noise, noisy_latent, clean_latent, t):
+        target_noise = self.predict_noise(noisy_latent, clean_latent, t)
         return F.mse(predicted_noise, target_noise, reduction="mean")
