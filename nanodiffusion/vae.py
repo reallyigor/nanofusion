@@ -97,16 +97,14 @@ class TAESD(nn.Module):
         """[0, 1] -> raw latents"""
         return x.sub(TAESD.latent_shift).mul(2 * TAESD.latent_magnitude)
 
+    torch.compile(fullgraph=True, dynamic=False)
     def encode(self, image):
         latent = self.encoder(image)
         scaled_latent = self.scale_latents(latent)
         return scaled_latent
 
+    torch.compile(fullgraph=True, dynamic=False)
     def decode(self, latent):
         unscaled_latent = self.unscale_latents(latent)
         image = self.decoder(unscaled_latent)
         return image
-
-    def compile(self):
-        self.encoder.forward = torch.compile(self.encoder.forward, fullgraph=True, dynamic=False)
-        self.decoder.forward = torch.compile(self.decoder.forward, fullgraph=True, dynamic=False)
