@@ -1,11 +1,11 @@
 import torch
-from nanodiffusion.connection import get_rank, get_world_size
+import torch.distributed as dist
 
 
 class DistributedSampler:
     def __init__(self, num_samples, epoch):
-        rank = get_rank()
-        world_size = get_world_size()
+        rank = dist.get_rank()
+        world_size = dist.get_world_size()
 
         self.indices = torch.arange(len(self.dataset))
         self.indices = torch.random.shuffle(self.indices, generator=torch.Generator().manual_seed(epoch))
@@ -22,7 +22,7 @@ class DistributedDataloader:
 
     def set_epoch(self, epoch):
         self.sampler = DistributedSampler(num_sampler=len(self.dataset), epoch=epoch)
-        
+
     def __index__(self, idx):
         if self.sampler is None:
             raise Exception("Call dataloader.set_epoch first")

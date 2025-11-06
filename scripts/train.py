@@ -26,9 +26,9 @@ checkpoint_every = 1000
 ema_coefficient = 0.99
 drop_condition_p = 0.1
 
-vae = VAE().eval()
-text_encoder = CLIP().eval()
-diffusion_model = UnetDiffusion()
+vae = VAE().eval().compile()
+text_encoder = CLIP().eval().compile()
+diffusion_model = UnetDiffusion().train().compile()
 dataset = ImageTextDataset()
 dataloader = DistributedDataloader(dataset)
 optimizer = DistributedOptimizer()
@@ -40,16 +40,6 @@ config_keys = [k for k, v in globals().items() if not k.startswith("_") and isin
 user_config = {k: globals()[k] for k in config_keys}
 wandb = DummyWandb() if use_dummy_wandb else wandb.init(project="nanodiffusion", name=run, config=user_config)
 running_train_metrics = RunningMean()
-
-if not use_dummy_wandb:
-    vae.compile()
-    print0("Using compiled VAE")
-
-    text_encoder.compile()
-    print0("Using compiled text encoder")
-
-    diffusion_model.compile()
-    print0("Using compiled diffusion model")
 
 
 global_step, epoch = 0, 0

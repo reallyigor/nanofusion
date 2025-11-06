@@ -1,6 +1,5 @@
 from collections import defaultdict
-
-from nanodiffusion.connection import get_rank
+import torch.distributed as dist
 
 
 class DummyWandb:
@@ -37,7 +36,7 @@ class EMA:
 
 
 def print0(*args, **kwargs):
-    rank = get_rank()
+    rank = dist.get_rank()
     if rank == 0:
         print(*args, **kwargs)
     else:
