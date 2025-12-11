@@ -1,6 +1,10 @@
 MIT License
 
+<<<<<<< HEAD
 Copyright (c) 2025 Andrej Karpathy
+=======
+Copyright (c) 2025 Igor Filippov
+>>>>>>> cbe50a7fd852cd58aebf93d1cc532dbf6b51b170
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
